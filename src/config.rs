@@ -147,6 +147,9 @@ pub struct Network {
     /// The ids of this network's nodes that fetch headers first
     /// (`preferred_sync_source = true`).
     pub preferred_sync_node_ids: BTreeSet<u32>,
+    /// The ids of this network's nodes that aren't asked for their version
+    /// (`fetch_version = false`).
+    pub no_version_node_ids: BTreeSet<u32>,
 }
 
 /// Another fork-observer instance used as a data source: its header and node
@@ -202,12 +205,13 @@ struct TomlNode {
     implementation: Option<String>,
     activity_log: Option<bool>,
     preferred_sync_source: Option<bool>,
+    fetch_version: Option<bool>,
 }
 
 impl fmt::Display for TomlNode {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(
-            f,"Node (id={}, description='{}', name='{}', rpc_host='{}', rpc_port={}, rpc_user='{}', rpc_password='***', rpc_cookie_file={:?}, use_rest={}, use_waitfornewblock={}, implementation='{}', preferred_sync_source={})",
+            f,"Node (id={}, description='{}', name='{}', rpc_host='{}', rpc_port={}, rpc_user='{}', rpc_password='***', rpc_cookie_file={:?}, use_rest={}, use_waitfornewblock={}, implementation='{}', preferred_sync_source={}, fetch_version={})",
             self.id,
             self.description,
             self.name,
@@ -219,6 +223,7 @@ impl fmt::Display for TomlNode {
             self.use_waitfornewblock.unwrap_or(DEFAULT_USE_WAITFORNEWBLOCK),
             self.implementation.as_ref().unwrap_or(&"".to_string()),
             self.preferred_sync_source.unwrap_or(false),
+            self.fetch_version.unwrap_or(true),
         )
     }
 }
@@ -314,7 +319,11 @@ fn parse_config(config_str: &str) -> Result<Config, ConfigError> {
         let mut node_ids: Vec<u32> = vec![];
         let mut activity_log_node_ids: BTreeSet<u32> = BTreeSet::new();
         let mut preferred_sync_node_ids: BTreeSet<u32> = BTreeSet::new();
+        let mut no_version_node_ids: BTreeSet<u32> = BTreeSet::new();
         for toml_node in toml_network.nodes.iter() {
+            if !toml_node.fetch_version.unwrap_or(true) {
+                no_version_node_ids.insert(toml_node.id);
+            }
             if toml_node.preferred_sync_source.unwrap_or(false) {
                 preferred_sync_node_ids.insert(toml_node.id);
             }
@@ -362,6 +371,7 @@ fn parse_config(config_str: &str) -> Result<Config, ConfigError> {
             nodes,
             activity_log_node_ids,
             preferred_sync_node_ids,
+            no_version_node_ids,
         ) {
             Ok(network) => {
                 if network_ids.contains(&network.id) {
@@ -432,6 +442,7 @@ fn parse_toml_network(
     nodes: Vec<BoxedSyncSendNode>,
     activity_log_node_ids: BTreeSet<u32>,
     preferred_sync_node_ids: BTreeSet<u32>,
+    no_version_node_ids: BTreeSet<u32>,
 ) -> Result<Network, ConfigError> {
     // Use the configured slug if present, otherwise derive one from the name.
     // Either way we slugify to guarantee a URL-safe result. As a last resort
@@ -495,6 +506,7 @@ fn parse_toml_network(
         activity_retention_days: toml_network.activity_retention_days,
         activity_log_node_ids,
         preferred_sync_node_ids,
+        no_version_node_ids,
     })
 }
 
@@ -1157,6 +1169,57 @@ mod tests {
         .expect("a config without a preferred sync source should parse");
 
         assert!(config.networks[0].preferred_sync_node_ids.is_empty());
+    }
+
+    #[test]
+    fn fetch_version_parsing() {
+        let config = parse_config(
+            r#"
+            database_path = ""
+            www_path = "./www"
+            query_interval = 15
+            address = "127.0.0.1:2323"
+            rss_base_url = ""
+            footer_html = ""
+
+            [[networks]]
+            id = 1
+            name = ""
+            description = ""
+            min_fork_height = 0
+            max_interesting_heights = 0
+
+                [[networks.nodes]]
+                id = 0
+                name = "Node A"
+                description = ""
+                rpc_host = "127.0.0.1"
+                rpc_user = ""
+                rpc_password = ""
+
+                [[networks.nodes]]
+                id = 1
+                name = "Node B"
+                description = ""
+                rpc_host = "127.0.0.1"
+                rpc_user = ""
+                rpc_password = ""
+                fetch_version = true
+
+                [[networks.nodes]]
+                id = 2
+                name = "Node C"
+                description = ""
+                rpc_host = "127.0.0.1"
+                rpc_user = ""
+                rpc_password = ""
+                fetch_version = false
+        "#,
+        )
+        .expect("a config with fetch_version should parse");
+
+        // The version is fetched unless a node opts out.
+        assert_eq!(config.networks[0].no_version_node_ids, BTreeSet::from([2]));
     }
 
     #[test]

@@ -101,6 +101,11 @@ max_interesting_heights = 100
     # Worth setting on a node that serves batches of headers (Bitcoin Core with
     # REST, block-dn) when other nodes of the network don't. Defaults to false.
     # preferred_sync_source = true
+    # Ask the node for its version on startup. A node that doesn't answer is
+    # retried for close to a minute before its first headers are fetched, so
+    # turn this off for a node known not to serve its version (Bitcoin Core
+    # with getnetworkinfo not on the RPC whitelist). Defaults to true.
+    # fetch_version = false
 
     [[networks.nodes]]
     id = 1

@@ -638,6 +638,7 @@ mod tests {
             activity_retention_days: None,
             activity_log_node_ids: BTreeSet::new(),
             preferred_sync_node_ids: BTreeSet::new(),
+            no_version_node_ids: BTreeSet::new(),
         }
     }
 
