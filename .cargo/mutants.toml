@@ -2,14 +2,12 @@
 # tool: it changes the code in small ways and checks that some test fails. A
 # mutant that survives points at logic no test looks at. See the README.
 
-# Code that talks to a node or another fork-observer over the network, and
-# main.rs, which only wires things together: there are no unit tests here that
-# could catch a mutant. The shared fetching logic in src/backend/mod.rs is
-# mutated - it needs no network.
+# The Bitcoin Core backend, whose tests start a bitcoind each, and main.rs,
+# which only wires things together: there are no unit tests here that could
+# catch a mutant. The other backends are tested against a local fake server.
 exclude_globs = [
     "src/main.rs",
     "src/backend/bitcoin_core.rs",
-    "src/backend/electrum.rs",
 ]
 
 # All tests live in the library. Skipping the other targets avoids building the
