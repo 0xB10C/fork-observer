@@ -243,17 +243,21 @@ async fn main() -> Result<(), MainError> {
                     .map(|hash| GenesisCheck::new(hash, &network.name));
 
                 // Try to load the node version an update the cache with it.
-                let version = load_node_version(node.clone(), &network.name).await;
-                update_cache(
-                    &caches_clone,
-                    network.id,
-                    CacheUpdate::NodeVersion {
-                        node_id: node.info().id,
-                        version,
-                    },
-                    &cache_changed_tx_cloned,
-                )
-                .await;
+                // Without it, the version stays the "unknown" the cache
+                // starts with.
+                if !network.no_version_node_ids.contains(&node.info().id) {
+                    let version = load_node_version(node.clone(), &network.name).await;
+                    update_cache(
+                        &caches_clone,
+                        network.id,
+                        CacheUpdate::NodeVersion {
+                            node_id: node.info().id,
+                            version,
+                        },
+                        &cache_changed_tx_cloned,
+                    )
+                    .await;
+                }
 
                 let mut first_iteration = true;
                 loop {

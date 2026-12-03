@@ -35,7 +35,8 @@ fork-observer needs access to the following RPCs:
 - `getblockheader`: Used to query (stale) block headers.
 - `getnetworkinfo` (optional): Used once during start-up query the Bitcoin Core
   version. This RPC could potentially expose private information about your
-  nodes connectivity.
+  nodes connectivity. Set `fetch_version = false` on a node that doesn't allow
+  it, which skips the retries that otherwise delay its start-up.
 - `getblock` (optional): Used for miner identification.
 - `waitfornewblock` (optional) for faster notifications about blocks
 
