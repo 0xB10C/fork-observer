@@ -351,7 +351,7 @@ cargo mutants --in-diff <(git diff main)       # only what a branch changed
 ```
 
 `.cargo/mutants.toml` configures which code is mutated. Left out are the
-Bitcoin Core and Electrum backends, whose tests need a node to talk to, and
+Bitcoin Core backend, whose tests need a node to talk to, and
 `src/main.rs`, which only wires things together; the other backends are
 covered with a local test server. A handful of mutants that provably don't
 change behaviour are excluded by name there, each with its reason.
